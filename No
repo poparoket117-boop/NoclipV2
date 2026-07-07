@@ -1,0 +1,192 @@
+local plr = game.Players.LocalPlayer
+local char = plr.Character or plr.CharacterAdded:Wait()
+local hum = char:WaitForChild("Humanoid")
+local root = char:WaitForChild("HumanoidRootPart")
+
+local nc = false
+local ij = false
+local menuOpen = false
+
+local function NC(s)
+    nc = s
+    for _,v in pairs(char:GetDescendants()) do
+        if v:IsA("BasePart") then
+            v.CanCollide = not s
+        end
+    end
+    updateDisplay()
+end
+
+local function IJ(s)
+    ij = s
+    if s then
+        hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+        hum:SetStateEnabled(Enum.HumanoidStateType.Freefall, true)
+    end
+    updateDisplay()
+end
+
+local jumpCon
+local function startIJ()
+    if jumpCon then jumpCon:Disconnect() end
+    jumpCon = hum.StateChanged:Connect(function(old, new)
+        if ij and (new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Freefall) then
+            hum:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end)
+end
+
+plr.CharacterAdded:Connect(function(newChar)
+    char = newChar
+    hum = char:WaitForChild("Humanoid")
+    root = char:WaitForChild("HumanoidRootPart")
+    if nc then NC(true) end
+    if ij then startIJ() end
+end)
+
+-- HUD
+local hud = Instance.new("ScreenGui")
+hud.Name = "SWILL_HUD"
+hud.ResetOnSpawn = false
+
+local textLabel = Instance.new("TextLabel")
+textLabel.Size = UDim2.new(0, 220, 0, 35)
+textLabel.Position = UDim2.new(1, -230, 0, 10)
+textLabel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+textLabel.BackgroundTransparency = 0.2
+textLabel.TextColor3 = Color3.fromRGB(0, 255, 200)
+textLabel.TextSize = 18
+textLabel.Text = "SWILL: OFF"
+textLabel.TextXAlignment = Enum.TextXAlignment.Center
+textLabel.Font = Enum.Font.GothamBold
+textLabel.BorderSizePixel = 2
+textLabel.BorderColor3 = Color3.fromRGB(0, 200, 255)
+
+local function updateDisplay()
+    local status = {}
+    if nc then table.insert(status, "NoClip") end
+    if ij then table.insert(status, "InfJump") end
+    if #status == 0 then
+        textLabel.Text = "SWILL: OFF"
+        textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+        textLabel.BorderColor3 = Color3.fromRGB(100, 100, 100)
+    elseif #status == 1 then
+        textLabel.Text = "SWILL: " .. status[1]
+        textLabel.TextColor3 = Color3.fromRGB(0, 255, 200)
+        textLabel.BorderColor3 = Color3.fromRGB(0, 200, 255)
+    else
+        textLabel.Text = "SWILL: " .. status[1] .. " + " .. status[2]
+        textLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+        textLabel.BorderColor3 = Color3.fromRGB(0, 255, 0)
+    end
+end
+
+textLabel.Parent = hud
+hud.Parent = plr:WaitForChild("PlayerGui")
+
+-- MENU (visible)
+local menuGui = Instance.new("ScreenGui")
+menuGui.Name = "SWILL_Menu"
+menuGui.ResetOnSpawn = false
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 320, 0, 220)
+mainFrame.Position = UDim2.new(0.5, -160, 0.5, -110)
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+mainFrame.BackgroundTransparency = 0
+mainFrame.BorderSizePixel = 3
+mainFrame.BorderColor3 = Color3.fromRGB(0, 200, 255)
+mainFrame.Visible = false
+mainFrame.Active = true
+mainFrame.Draggable = true
+
+local title = Instance.new("TextLabel", mainFrame)
+title.Size = UDim2.new(1, 0, 0, 40)
+title.Position = UDim2.new(0, 0, 0, 0)
+title.Text = "SWILL HUB"
+title.TextColor3 = Color3.fromRGB(0, 200, 255)
+title.TextSize = 24
+title.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+title.BackgroundTransparency = 0
+title.Font = Enum.Font.GothamBold
+
+local closeBtn = Instance.new("TextButton", mainFrame)
+closeBtn.Size = UDim2.new(0, 35, 0, 35)
+closeBtn.Position = UDim2.new(1, -40, 0, 3)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255, 50, 50)
+closeBtn.TextSize = 20
+closeBtn.BackgroundColor3 = Color3.fromRGB(60, 20, 20)
+closeBtn.BorderSizePixel = 1
+closeBtn.BorderColor3 = Color3.fromRGB(255, 0, 0)
+closeBtn.MouseButton1Click:Connect(function()
+    menuOpen = false
+    mainFrame.Visible = false
+end)
+
+local ncBtn = Instance.new("TextButton", mainFrame)
+ncBtn.Size = UDim2.new(0.8, 0, 0, 40)
+ncBtn.Position = UDim2.new(0.1, 0, 0.25, 0)
+ncBtn.Text = "NoClip: OFF"
+ncBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ncBtn.TextSize = 18
+ncBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+ncBtn.BorderSizePixel = 2
+ncBtn.BorderColor3 = Color3.fromRGB(100, 100, 100)
+ncBtn.MouseButton1Click:Connect(function()
+    NC(not nc)
+    ncBtn.Text = nc and "NoClip: ON" or "NoClip: OFF"
+    ncBtn.TextColor3 = nc and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 255, 255)
+    ncBtn.BorderColor3 = nc and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(100, 100, 100)
+end)
+
+local ijBtn = Instance.new("TextButton", mainFrame)
+ijBtn.Size = UDim2.new(0.8, 0, 0, 40)
+ijBtn.Position = UDim2.new(0.1, 0, 0.5, 0)
+ijBtn.Text = "InfJump: OFF"
+ijBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+ijBtn.TextSize = 18
+ijBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+ijBtn.BorderSizePixel = 2
+ijBtn.BorderColor3 = Color3.fromRGB(100, 100, 100)
+ijBtn.MouseButton1Click:Connect(function()
+    IJ(not ij)
+    if ij then startIJ() end
+    ijBtn.Text = ij and "InfJump: ON" or "InfJump: OFF"
+    ijBtn.TextColor3 = ij and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(255, 255, 255)
+    ijBtn.BorderColor3 = ij and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(100, 100, 100)
+end)
+
+local bothBtn = Instance.new("TextButton", mainFrame)
+bothBtn.Size = UDim2.new(0.8, 0, 0, 40)
+bothBtn.Position = UDim2.new(0.1, 0, 0.75, 0)
+bothBtn.Text = "Enable All"
+bothBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+bothBtn.TextSize = 18
+bothBtn.BackgroundColor3 = Color3.fromRGB(0, 100, 0)
+bothBtn.BorderSizePixel = 2
+bothBtn.BorderColor3 = Color3.fromRGB(0, 255, 0)
+bothBtn.MouseButton1Click:Connect(function()
+    NC(true)
+    IJ(true)
+    startIJ()
+    ncBtn.Text = "NoClip: ON"
+    ncBtn.TextColor3 = Color3.fromRGB(0, 255, 0)
+    ncBtn.BorderColor3 = Color3.fromRGB(0, 255, 0)
+    ijBtn.Text = "InfJump: ON"
+    ijBtn.TextColor3 = Color3.fromRGB(0, 255, 0)
+    ijBtn.BorderColor3 = Color3.fromRGB(0, 255, 0)
+end)
+
+mainFrame.Parent = menuGui
+menuGui.Parent = plr:WaitForChild("PlayerGui")
+
+game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+    if processed then return end
+    if input.KeyCode == Enum.KeyCode.Insert then
+        menuOpen = not menuOpen
+        mainFrame.Visible = menuOpen
+    end
+end)
+
+updateDisplay()
